@@ -58,6 +58,7 @@ import {
 import type { LeagueId, SeasonId, TeamSeasonId, UserId } from "@/domain/ids";
 import { newLinkToken } from "@/domain/tournaments/tournament";
 import type { Locale } from "@/i18n/locales";
+import { removeConduct } from "./conduct";
 import { PERSONA_IDS } from "./demo-personas";
 
 const DAY = 24 * 60 * 60_000;
@@ -916,6 +917,7 @@ export async function removeOpenedDemoLeagues(
         ),
       );
     if ((used?.n ?? 0) > 0) continue;
+    await removeConduct(db, { leagueIds: [id] });
     await db.delete(season).where(eq(season.leagueId, id));
     await db.delete(ruleSet).where(eq(ruleSet.leagueId, id));
     await db.delete(league).where(eq(league.id, id));
