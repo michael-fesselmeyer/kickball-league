@@ -6,6 +6,7 @@ import { db, txDb } from "@/db/client";
 import {
   adminsConfirmRainouts,
   anySlotOpen,
+  finishedGameSlots,
   gameDayParks,
   sendRainoutToOwners,
   setAdminsConfirmRainouts,
@@ -16,6 +17,7 @@ import { loadVersion } from "@/db/queries/schedule";
 import { seasonBySlug, versionsOf } from "@/db/queries/schedule-screen";
 import { user } from "@/db/schema/auth";
 import type { SlotId } from "@/domain/ids";
+import { rainoutDates, rainoutSlotIds } from "@/domain/schedule/rainout-day";
 import { requirePermissionToChange } from "@/lib/auth/permission";
 import { parkDecision, parkWeather } from "@/lib/park-weather";
 import { featureEnabled } from "@/lib/platform/site";
@@ -97,10 +99,12 @@ export async function sendRainoutAction(
   );
   const version = published ? await loadVersion(db, published.id) : null;
   if (!version) redirect(`${page}?error=no_published`);
-  const daySlots = version.input.slots
-    .filter((s) => s.date === date)
-    .map((s) => s.id as SlotId);
-  if (daySlots.length === 0) redirect(`${page}?error=no_games`);
+  if (!version.input.slots.some((s) => s.date === date))
+    redirect(`${page}?error=no_games`);
+  const finished = await finishedGameSlots(db, season.id);
+  if (!rainoutDates(version.input, version.schedule, finished).includes(date))
+    redirect(`${page}?error=played`);
+  const daySlots = rainoutSlotIds(version.input, date, finished) as SlotId[];
   if (!(await anySlotOpen(db, daySlots)))
     redirect(`${page}?date=${date}&error=already`);
 

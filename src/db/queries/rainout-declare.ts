@@ -1,11 +1,19 @@
 import { desc, eq } from "drizzle-orm";
 import type { ScheduleVersionId, SeasonId, SlotId, UserId } from "@/domain/ids";
 import { type Result, err, ok } from "@/domain/result";
+import { localDay } from "@/domain/schedule/public-game";
+import {
+  makeupsAfter,
+  rainoutDates,
+  rainoutSlotIds,
+} from "@/domain/schedule/rainout-day";
 import { reschedule } from "@/domain/scheduler/reschedule";
+import { league } from "../schema/league";
 import { scheduleVersion } from "../schema/schedule";
+import { season } from "../schema/season";
 import { recordAudit } from "./audit";
 import { settleDayOnRainout } from "./game-day-status";
-import { cancelOpenSlots } from "./rainout-decision";
+import { cancelOpenSlots, finishedGameSlots } from "./rainout-decision";
 import {
   type Db,
   type StoredVersion,
@@ -14,11 +22,14 @@ import {
   saveVersion,
 } from "./schedule";
 
-export type DeclareRainoutError = "no_published" | "no_games" | "already";
+export type DeclareRainoutError =
+  "no_published" | "no_games" | "played" | "already";
 
 /**
  * Rains out a whole date: cancels its open slots and saves a draft with the
- * postponed games placed as makeups, in the caller's transaction.
+ * postponed games placed as makeups, in the caller's transaction. Games that
+ * already have a result keep their slots, and a day whose games all have one
+ * is refused.
  *
  * Declares and publishes of a season take turns (the publish lock), and a
  * day is built on a rain-out still waiting to be published, if there is
@@ -52,17 +63,32 @@ export async function declareRainout(
     : null;
   if (!published || !publishedVersion) return err("no_published");
 
-  const cancelled = publishedVersion.input.slots
-    .filter((s) => s.date === input.date)
-    .map((s) => s.id as SlotId);
-  if (cancelled.length === 0) return err("no_games");
+  const { input: slots, schedule } = publishedVersion;
+  if (!slots.slots.some((s) => s.date === input.date)) return err("no_games");
+  const finished = await finishedGameSlots(db, input.seasonId);
+  if (!rainoutDates(slots, schedule, finished).includes(input.date))
+    return err(
+      rainoutDates(slots, schedule, new Set()).includes(input.date)
+        ? "played"
+        : "no_games",
+    );
+  const cancelled = rainoutSlotIds(slots, input.date, finished) as SlotId[];
   // Someone else confirmed this day first: nothing more to cancel.
   if ((await cancelOpenSlots(db, cancelled)).length === 0)
     return err("already");
 
   const base =
     (await pendingRainout(db, versions, published.id)) ?? publishedVersion;
-  const result = reschedule(base.input, base.schedule, cancelled);
+  const now = input.now ?? new Date();
+  const [zone] = await db
+    .select({ timeZone: league.timezone })
+    .from(season)
+    .innerJoin(league, eq(season.leagueId, league.id))
+    .where(eq(season.id, input.seasonId));
+  const today = localDay(now, zone?.timeZone ?? "America/New_York");
+  const result = reschedule(base.input, base.schedule, cancelled, {
+    notBefore: makeupsAfter(input.date, today),
+  });
   const id = await saveVersion(db, {
     seasonId: input.seasonId,
     // Cancelled slots are gone: they are neither reserve nor places to move to.
@@ -98,7 +124,7 @@ export async function declareRainout(
     date: input.date,
     slotIds: cancelled,
     actorId: input.actorId,
-    now: input.now ?? new Date(),
+    now,
   });
   return ok(id);
 }

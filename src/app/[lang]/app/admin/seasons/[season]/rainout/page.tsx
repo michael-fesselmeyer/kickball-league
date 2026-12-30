@@ -12,6 +12,7 @@ import { db } from "@/db/client";
 import {
   adminsConfirmRainouts,
   anySlotOpen,
+  finishedGameSlots,
   gameDayParks,
   rainoutRequests,
 } from "@/db/queries/rainout-decision";
@@ -24,6 +25,12 @@ import {
 import { can } from "@/domain/authz/permissions";
 import type { SeasonId, SlotId } from "@/domain/ids";
 import { kickoff, shortDay } from "@/domain/schedule/format";
+import { localDay } from "@/domain/schedule/public-game";
+import {
+  makeupsAfter,
+  rainoutDates,
+  rainoutSlotIds,
+} from "@/domain/schedule/rainout-day";
 import { measure } from "@/domain/scheduler/measure";
 import { reschedule } from "@/domain/scheduler/reschedule";
 import { rainoutShareText } from "@/domain/share/share-text";
@@ -101,16 +108,12 @@ async function Rainout({
     );
 
   const labels = await scheduleLabels(db, season.id, season.timeZone);
-  const slotDate = new Map(version.input.slots.map((s) => [s.id, s.date]));
-  const dates = [
-    ...new Set(
-      version.schedule.games.flatMap((g) =>
-        g.slotId ? [slotDate.get(g.slotId)] : [],
-      ),
-    ),
-  ]
-    .filter((d): d is string => d !== undefined)
-    .sort();
+  const finished = await finishedGameSlots(db, season.id);
+  const dates = rainoutDates(version.input, version.schedule, finished);
+  // The next game day comes first to mind; with none left, the last one
+  // still waiting for a result.
+  const today = localDay(new Date(), season.timeZone);
+  const nextDate = dates.find((d) => d >= today) ?? dates.at(-1);
   const date =
     typeof query.date === "string" && dates.includes(query.date)
       ? query.date
@@ -123,10 +126,13 @@ async function Rainout({
 
   let preview = null;
   if (date) {
-    const cancelled = version.input.slots
-      .filter((s) => s.date === date)
-      .map((s) => s.id);
-    const result = reschedule(version.input, version.schedule, cancelled);
+    const cancelled = rainoutSlotIds(version.input, date, finished);
+    const played = version.input.slots.filter(
+      (s) => s.date === date && finished.has(s.id),
+    ).length;
+    const result = reschedule(version.input, version.schedule, cancelled, {
+      notBefore: makeupsAfter(date, today),
+    });
     const before = measure(version.input, version.schedule);
     const games = new Map(version.schedule.games.map((g) => [g.key, g]));
     const [requests, stillOn] = await Promise.all([
@@ -139,6 +145,13 @@ async function Rainout({
         <h2 id="preview" className="text-h2">
           If {dayLabel(date)} is rained out
         </h2>
+        {played > 0 && (
+          <p>
+            {played === 1
+              ? "One game that day already has a result and stays as it is."
+              : `${played} games that day already have a result and stay as they are.`}
+          </p>
+        )}
         <table className="w-full text-left">
           <thead className="text-text-muted">
             <tr>
@@ -297,23 +310,30 @@ async function Rainout({
           {notice}
         </p>
       )}
-      <form method="get" className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1">
-          Date
-          <select
-            name="date"
-            defaultValue={date ?? undefined}
-            className="rounded-md border border-border bg-surface px-2 py-1"
-          >
-            {dates.map((d) => (
-              <option key={d} value={d}>
-                {dayLabel(d)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <SubmitButton className="btn btn-secondary">Preview</SubmitButton>
-      </form>
+      {dates.length > 0 ? (
+        <form method="get" className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1">
+            Date
+            <select
+              name="date"
+              defaultValue={date ?? nextDate}
+              className="rounded-md border border-border bg-surface px-2 py-1"
+            >
+              {dates.map((d) => (
+                <option key={d} value={d}>
+                  {dayLabel(d)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <SubmitButton className="btn btn-secondary">Preview</SubmitButton>
+        </form>
+      ) : (
+        <p>
+          Every game on the schedule has a result, so there is nothing to call
+          off.
+        </p>
+      )}
       {date && (await featureEnabled("weather")) && (
         <div id="decision" className="flex flex-col gap-3">
           <Suspense fallback={<RainDecisionCardLoading />}>

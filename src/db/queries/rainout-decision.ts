@@ -157,6 +157,27 @@ export async function cancelOpenSlots(
   return rows.map((r) => r.id);
 }
 
+/**
+ * The slots of a season's games that already have a result. A rain-out never
+ * touches them: the game was played (or forfeited), whatever the weather did
+ * to the rest of the day.
+ */
+export async function finishedGameSlots(
+  db: Db,
+  seasonId: SeasonId,
+): Promise<Set<string>> {
+  const rows = await db
+    .select({ slotId: game.slotId })
+    .from(game)
+    .where(
+      and(
+        eq(game.seasonId, seasonId),
+        inArray(game.status, ["final", "forfeit"]),
+      ),
+    );
+  return new Set(rows.flatMap((r) => (r.slotId ? [r.slotId] : [])));
+}
+
 /** Whether any of a day's slots is still open: it hasn't been rained out. */
 export async function anySlotOpen(
   db: Db,
