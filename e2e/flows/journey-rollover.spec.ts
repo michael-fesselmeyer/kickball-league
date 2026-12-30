@@ -14,6 +14,20 @@ import { seasonTool } from "../support/app-nav";
 const NAME = "Summer league 2027";
 const SLUG = "summer-league-2027";
 
+/**
+ * The new season's first day: the next yearly return of Fall 2026's own (a
+ * Tuesday), at least two weeks from now. The suggested date is a few weeks
+ * after the fall season, which passes; a schedule in the past needs no
+ * permit documents. The fall weeks also keep clear of Spring 2027's permits
+ * on the same fields, whose documents would cover the new games.
+ */
+function firstDay(now = new Date()): string {
+  const day = new Date("2026-09-15T12:00:00Z");
+  while (day.getTime() < now.getTime() + 14 * 86_400_000)
+    day.setUTCDate(day.getUTCDate() + 52 * 7);
+  return day.toISOString().slice(0, 10);
+}
+
 test("an admin rolls a season over, schedules it and publishes", async ({
   browser,
 }) => {
@@ -38,6 +52,7 @@ test("an admin rolls a season over, schedules it and publishes", async ({
     const count = await teams.locator("input[type=checkbox]:checked").count();
     expect(count).toBeGreaterThan(1);
     await admin.getByLabel("New season's name").fill(NAME);
+    await admin.getByLabel("First day").fill(firstDay());
     await admin.getByRole("button", { name: "Update the preview" }).click();
     const preview = admin.getByRole("region", {
       name: `What ${NAME} gets`,
