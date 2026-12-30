@@ -24,13 +24,13 @@ import { languageAlternates, linkIn } from "@/i18n/routing";
 type Props = PageProps<"/[lang]/l/[league]/events">;
 
 /**
- * The page reads its language from the path outside its <Suspense>
- * boundary, so its heading and loading words are in that language from the
- * first paint (ADR 0094). Every league and language is listed at build, so
- * it is still prerendered; only a navigation into a page the build didn't
- * list waits for it, as on the rules page.
+ * The whole page is static. It reads its language from the path outside its
+ * <Suspense> boundary, so its heading and loading words are in that language
+ * from the first paint (ADR 0094). A page the build didn't list, or one an
+ * admin's change just expired, is rendered in full before it is served, as
+ * on the rules page.
  */
-export const instant = false;
+export const ensureStatic = "navigation";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, league: segment } = await params;

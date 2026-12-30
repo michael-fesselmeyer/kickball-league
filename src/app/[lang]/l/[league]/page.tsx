@@ -24,13 +24,14 @@ import { leagueJsonLd, websiteJsonLd } from "@/lib/seo/structured-data";
 import { SITE, siteOrigin } from "@/lib/site";
 
 /**
- * The page reads its league from the path outside any <Suspense> boundary,
- * so it has no generic fallback shell: a league the build didn't list, or a
- * page an admin's change just expired, is rendered in full before it is
- * served, then kept (as the game page does). Without this, expiring the
- * route makes its next visit fail (ADR 0048).
+ * The whole page is static. The page reads its league from the path outside
+ * any <Suspense> boundary, so it has no generic fallback shell to answer
+ * with: a league the build didn't list, or a page an admin's change just
+ * expired, is rendered in full before it is served, then kept (ADR 0048).
+ * `instant = false` is not enough: a link followed to a page that was just
+ * expired got the route's unfinished shell and failed (ADR 0029).
  */
-export const instant = false;
+export const ensureStatic = "navigation";
 
 export async function generateMetadata({
   params,

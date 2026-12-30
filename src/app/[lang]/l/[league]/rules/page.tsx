@@ -30,12 +30,14 @@ import { publicLeague, withCanonical } from "@/lib/league/public";
 import { PUBLIC_PAGE_LIFE, RULES_TAG, seasonTag } from "@/lib/public-cache";
 
 /**
- * The page reads its league from the path outside any <Suspense> boundary,
- * so it has no generic fallback shell: a league the build didn't list, or a
- * page a published change just expired, is rendered in full before it is
- * served, then kept, as the friends page does (ADR 0048).
+ * The whole page is static. The page reads its league from the path outside
+ * any <Suspense> boundary, so it has no generic fallback shell to answer
+ * with: a league the build didn't list, or a page an admin's change just
+ * expired, is rendered in full before it is served, then kept (ADR 0048).
+ * `instant = false` is not enough: a link followed to a page that was just
+ * expired got the route's unfinished shell and failed (ADR 0029).
  */
-export const instant = false;
+export const ensureStatic = "navigation";
 
 const METADATA: Metadata = {
   title: "League rules",
