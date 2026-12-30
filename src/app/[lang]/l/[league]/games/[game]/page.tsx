@@ -58,7 +58,8 @@ type Props = PageProps<"/[lang]/l/[league]/games/[game]">;
  * was just expired, is rendered in full before it is served, then kept.
  * It can't be `ensureStatic = "navigation"`, which would also check this,
  * because the forecast and the photo prompt read the feature switches and
- * the clock per request.
+ * the clock per request. Every game must therefore stream something in (see
+ * `PerRequest`).
  */
 export const instant = false;
 
@@ -423,6 +424,9 @@ async function Game({ params }: Props) {
           </Suspense>
         )
       )}
+      <Suspense fallback={null}>
+        <PerRequest />
+      </Suspense>
 
       <section aria-labelledby="follow" className="flex flex-col gap-2">
         <h2 id="follow" className="text-h3">
@@ -444,6 +448,18 @@ async function Game({ params }: Props) {
       </section>
     </>
   );
+}
+
+/**
+ * Shows nothing, but keeps a part of every game page rendered per request.
+ * A game with nothing left to stream (finished, with photos) would be saved
+ * as a fully static page, and with `instant = false` a link followed to such
+ * a page just after a change expired it gets the route's unfinished shell
+ * and fails (ADR 0029).
+ */
+async function PerRequest() {
+  await connection();
+  return null;
 }
 
 /**
