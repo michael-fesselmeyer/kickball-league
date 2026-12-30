@@ -84,6 +84,15 @@ export function numberedBlocksOf(
   });
 }
 
+/**
+ * The number shown beside each section. An opening "Introduction" has none,
+ * as in the printed rulebook, so rule 2.1 sits in section 2.
+ */
+export function sectionNumbers(titles: readonly string[]): (number | null)[] {
+  const intro = titles[0]?.trim().toLowerCase() === "introduction" ? 1 : 0;
+  return titles.map((_, i) => (i < intro ? null : i + 1 - intro));
+}
+
 export const MAX_SEARCH_TERMS = 8;
 export const MAX_QUERY_LENGTH = 80;
 
