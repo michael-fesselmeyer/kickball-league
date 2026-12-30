@@ -115,7 +115,12 @@ async function Bracket({
         </nav>
       </header>
 
-      {brackets.length === 0 ? (
+      {brackets.length === 0 && season.status === "completed" ? (
+        <p className="max-w-prose rounded-card border border-border bg-surface p-6 text-body-lg">
+          This season ended without a playoff bracket here. The standings have
+          how it finished.
+        </p>
+      ) : brackets.length === 0 ? (
         <section className="flex flex-col items-start gap-3 rounded-card border border-border bg-surface p-6">
           <p className="sticker">Coming soon</p>
           <p className="max-w-prose text-body-lg">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { searchTerms } from "@/domain/rules/rulebook";
 import { HIGHLIGHT_EVENT } from "./rule-highlight";
 
@@ -26,6 +26,10 @@ export function RulebookSearch({
 }) {
   const id = useId();
   const [query, setQuery] = useState("");
+  // Words typed before this script loaded are in the box but fired no event.
+  const pickUpTyped = useCallback((box: HTMLInputElement | null) => {
+    if (box?.value) setQuery(box.value);
+  }, []);
   const [answer, setAnswer] = useState<{
     key: string;
     results: Result[] | null;
@@ -81,6 +85,7 @@ export function RulebookSearch({
         Search the rules
       </label>
       <input
+        ref={pickUpTyped}
         id={id}
         type="search"
         value={query}

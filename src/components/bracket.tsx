@@ -1,3 +1,5 @@
+import { badgeFill } from "@/domain/badge/badge";
+import type { Hex } from "@/domain/color/contrast";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { BracketView, BracketViewMatch } from "@/db/queries/playoffs";
@@ -73,7 +75,9 @@ function TeamName({
       <span
         aria-hidden="true"
         className={styles.dot}
-        style={{ background: side.colorHex ?? "transparent" }}
+        style={{
+          background: badgeFill(side.name, side.colorHex as Hex | null),
+        }}
       />
       {league && side.slug ? (
         <Link

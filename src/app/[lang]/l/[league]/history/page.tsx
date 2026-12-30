@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cacheLife, cacheTag } from "next/cache";
+import { badgeFill } from "@/domain/badge/badge";
 import Link from "next/link";
 import { LogoBadge } from "@/components/logo-badge";
 import { db } from "@/db/client";
@@ -200,7 +201,7 @@ async function History({ league }: { league: LeagueInfo }) {
                       <td className="py-2 pr-2 text-text-muted">{r.rank}</td>
                       <th scope="row" className="font-normal">
                         <span className="flex flex-wrap items-center gap-2">
-                          <Swatch color={r.team?.colorHex ?? null} />
+                          <Swatch team={r.team} />
                           {r.team ? (
                             <TeamLink league={league} team={r.team} />
                           ) : (
@@ -283,7 +284,7 @@ function ShirtArchive({
             {s.teams.map((t) => (
               <li key={t.slug} className="flex items-start gap-2">
                 <span className="mt-1.5">
-                  <Swatch color={t.colorHex} />
+                  <Swatch team={t} />
                 </span>
                 <span>
                   <Link
@@ -353,7 +354,7 @@ function AllTimeTable({
               <tr key={r.team} className="border-t border-border">
                 <th scope="row" className="py-2 pr-2 font-normal">
                   <span className="flex items-center gap-2">
-                    <Swatch color={r.info?.colorHex ?? null} />
+                    <Swatch team={r.info} />
                     {r.info ? (
                       <TeamLink league={league} team={r.info} />
                     ) : (
@@ -381,12 +382,20 @@ function AllTimeTable({
   );
 }
 
-function Swatch({ color }: { color: string | null }) {
+function Swatch({
+  team,
+}: {
+  team: { name: string; colorHex: string | null } | null | undefined;
+}) {
   return (
     <span
       aria-hidden="true"
       className="inline-block size-3 shrink-0 rounded-full border border-border"
-      style={{ background: color ?? "transparent" }}
+      style={{
+        background: team
+          ? badgeFill(team.name, team.colorHex as Hex | null)
+          : "transparent",
+      }}
     />
   );
 }

@@ -4,8 +4,23 @@ import {
   numberedBlocksOf,
   rulesMatching,
   searchTerms,
+  sectionNumbers,
   tsQueryOf,
 } from "./rulebook";
+
+describe("sectionNumbers", () => {
+  it("counts from the first section", () => {
+    expect(sectionNumbers(["The field", "Pitching"])).toEqual([1, 2]);
+    expect(sectionNumbers([])).toEqual([]);
+  });
+  it("leaves an opening introduction without a number", () => {
+    expect(sectionNumbers(["Introduction", "The field", "Pitching"])).toEqual([
+      null,
+      1,
+      2,
+    ]);
+  });
+});
 
 describe("canReadRulebook", () => {
   it("shows owners only to owners", () => {

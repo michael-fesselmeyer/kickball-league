@@ -1,5 +1,5 @@
 import type { SectionRow } from "@/db/queries/rules";
-import { numberedBlocksOf } from "@/domain/rules/rulebook";
+import { numberedBlocksOf, sectionNumbers } from "@/domain/rules/rulebook";
 
 export const dayLabel = (on: string) =>
   new Intl.DateTimeFormat("en-US", {
@@ -32,6 +32,7 @@ export function RulebookSections({
         now.
       </p>
     );
+  const numbers = sectionNumbers(sections.map((s) => s.title));
   return (
     <>
       {sections.length > 1 && (
@@ -44,7 +45,7 @@ export function RulebookSections({
                   href={`#${s.slug}`}
                   className="flex min-h-11 items-center gap-3 underline"
                 >
-                  <span className="w-6 text-text-muted">{i + 1}</span>
+                  <span className="w-6 text-text-muted">{numbers[i]}</span>
                   {s.title}
                 </a>
               </li>
@@ -61,7 +62,9 @@ export function RulebookSections({
           className="flex scroll-mt-20 flex-col gap-3"
         >
           <h2 id={`${s.slug}-title`} className="text-h2">
-            <span className="mr-2 text-text-muted">{i + 1}</span>
+            {numbers[i] && (
+              <span className="mr-2 text-text-muted">{numbers[i]}</span>
+            )}
             {s.title}
           </h2>
           {upcoming.has(s.slug) && (
