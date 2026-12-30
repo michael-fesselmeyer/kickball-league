@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { LeagueLink } from "@/components/league-link";
 import { PageLoading } from "@/components/page-loading";
 import { SubmitButton } from "@/components/submit-button";
 import { db } from "@/db/client";
@@ -125,9 +126,12 @@ async function Concern({
             <div className="flex flex-wrap gap-x-1">
               <dt>Game:</dt>
               <dd>
-                <Link href={`/app/games/${found.gameId}`} className="underline">
+                <LeagueLink
+                  href={`/games/${found.gameId}`}
+                  className="underline"
+                >
                   The game
-                </Link>
+                </LeagueLink>
               </dd>
             </div>
           )}
