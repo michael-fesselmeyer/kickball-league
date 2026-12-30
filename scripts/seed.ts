@@ -44,6 +44,7 @@ import { addSeedKits } from "../src/seed/equipment";
 import { addTicketDemo, removeSeedTickets } from "../src/seed/tickets";
 import { addFreeAgentPool } from "../src/seed/free-agent-pool";
 import { removeAccountMerges } from "../src/seed/account-merges";
+import { removeConduct } from "../src/seed/conduct";
 import { removeMoneyRecords } from "../src/seed/money";
 import {
   addInstagramPhotos,
@@ -78,6 +79,7 @@ import {
 } from "../src/seed/second-league";
 import {
   addDodgeballLeague,
+  DODGEBALL_LEAGUE_SLUG,
   removeDodgeballLeague,
 } from "../src/seed/dodgeball-league";
 
@@ -158,17 +160,25 @@ async function main(): Promise<void> {
           .delete(waiverSignature)
           .where(inArray(waiverSignature.userId, seedUsers));
       }
-      // Private events restrict deleting their league, season and organizer.
+      // Private events restrict deleting their league, season and organizer,
+      // and so does a code of conduct published or accepted in the demo.
       const demoLeagueIds = (
         await tx
           .select({ id: league.id })
           .from(league)
-          .where(inArray(league.slug, [SEED_LEAGUE_SLUG, SECOND_LEAGUE_SLUG]))
+          .where(
+            inArray(league.slug, [
+              SEED_LEAGUE_SLUG,
+              SECOND_LEAGUE_SLUG,
+              DODGEBALL_LEAGUE_SLUG,
+            ]),
+          )
       ).map((r) => r.id);
       await removeSeedPrivateEvents(tx, {
         leagueIds: demoLeagueIds,
         userIds: seedUsers,
       });
+      await removeConduct(tx, { leagueIds: demoLeagueIds, userIds: seedUsers });
       // The second league first: the demo player plays in it too.
       await removeSecondLeague(tx);
       await removeDodgeballLeague(tx);
