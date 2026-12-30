@@ -88,6 +88,22 @@ test("an admin seeds a double-elimination bracket and a second tier, and the pub
     );
   });
 
+  await test.step("the board scrolls inside the page, which stays as wide as the phone", async () => {
+    for (const path of [
+      `/app/admin/seasons/${SLUG}/playoffs`,
+      `/seasons/${SLUG}/bracket`,
+    ]) {
+      await admin.goto(path);
+      await expect(
+        admin.getByRole("heading", { name: "If-necessary final" }),
+      ).toBeVisible();
+      const width = await admin.evaluate(
+        () => document.documentElement.scrollWidth,
+      );
+      expect(width, `${path} scrolls sideways`).toBeLessThanOrEqual(390);
+    }
+  });
+
   await test.step("the public list shows both brackets in game order", async () => {
     await admin.goto(`/seasons/${SLUG}/bracket?view=list`);
     await expect(
