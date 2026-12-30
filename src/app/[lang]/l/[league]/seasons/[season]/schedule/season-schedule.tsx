@@ -271,11 +271,12 @@ export async function SeasonSchedule({
               <section
                 key={day}
                 aria-labelledby={`day-${day}`}
-                // Clear of the sticky team filter when "Jump to this week" lands here.
-                className="flex scroll-mt-32 flex-col gap-3"
+                className="flex flex-col gap-3"
               >
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <h2 id={`day-${day}`} className="text-h3">
+                  {/* Clear of the sticky team filter when "Jump to this week"
+                      lands here. The margin goes on the link's target. */}
+                  <h2 id={`day-${day}`} className="scroll-mt-32 text-h3">
                     {dayHeading(day, locale)}
                   </h2>
                   {theme && (
