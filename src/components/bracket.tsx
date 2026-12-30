@@ -313,24 +313,32 @@ export function BracketBoard({
         </div>
       )}
       {last.length > 0 && (
-        <ol className={styles.board}>
-          {last.map((m) => (
-            <li
-              key={m.code}
-              className={`${styles.round} ${m.stage === "third_place" ? "" : styles.final}`}
-            >
-              <Heading className={styles.roundName}>
-                {nameOf(bracket, m)}
-              </Heading>
-              <MatchCard
-                bracket={bracket}
-                m={m}
-                league={league}
-                numbers={numbers}
-              />
-            </li>
-          ))}
-        </ol>
+        <div
+          className={styles.scroller}
+          role="region"
+          aria-label={`${whose}, finals; scrolls sideways on small screens`}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+        >
+          <ol className={styles.board}>
+            {last.map((m) => (
+              <li
+                key={m.code}
+                className={`${styles.round} ${m.stage === "third_place" ? "" : styles.final}`}
+              >
+                <Heading className={styles.roundName}>
+                  {nameOf(bracket, m)}
+                </Heading>
+                <MatchCard
+                  bracket={bracket}
+                  m={m}
+                  league={league}
+                  numbers={numbers}
+                />
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
     </div>
   );
