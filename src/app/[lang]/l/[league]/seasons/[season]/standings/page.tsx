@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { badgeFill } from "@/domain/badge/badge";
+import type { Hex } from "@/domain/color/contrast";
 import Link from "next/link";
 import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
@@ -363,7 +365,11 @@ function StandingsTable({
                       <span
                         aria-hidden="true"
                         className="inline-block size-3 shrink-0 rounded-full border border-border"
-                        style={{ background: t?.colorHex ?? "transparent" }}
+                        style={{
+                          background: t
+                            ? badgeFill(t.name, t.colorHex as Hex | null)
+                            : "transparent",
+                        }}
                       />
                     </Morph>
                     {t ? (
