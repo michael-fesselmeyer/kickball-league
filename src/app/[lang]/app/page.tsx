@@ -516,7 +516,9 @@ async function Account({ searchParams }: PageProps<"/[lang]/app">) {
           </ul>
           {mine.some((m) => m.teamName) && (
             <p className="text-small text-text-muted">
-              Your team page has your games, RSVPs and who has paid.
+              {subject.roster.some((m) => m.role !== "player")
+                ? "Your team page has your games, RSVPs and who has paid."
+                : "Your team page has your games and RSVPs."}
             </p>
           )}
         </section>
